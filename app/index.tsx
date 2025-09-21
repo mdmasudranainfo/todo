@@ -114,20 +114,25 @@ export default function HomeScreen() {
 
       {/* Notes List */}
       <ScrollView style={{ width: "100%", marginBottom: 10 }}>
-        {notes.map((note) => (
-          <TouchableOpacity
-            onPress={() => onPressHandler(note.id)}
-            key={note.id}
-            onLongPress={() => DeleteHandler(note.id)}
-          >
-            <ThemedView style={styles.noteCard}>
-              <ThemedText style={{ fontSize: 18, fontWeight: "bold" }}>
-                {note.title}
-              </ThemedText>
-              <ThemedText style={{ marginTop: 10 }}>{note.content}</ThemedText>
-            </ThemedView>
-          </TouchableOpacity>
-        ))}
+        {notes
+          .slice()
+          .reverse()
+          .map((note) => (
+            <TouchableOpacity
+              onPress={() => onPressHandler(note.id)}
+              key={note.id}
+              onLongPress={() => DeleteHandler(note.id)}
+            >
+              <ThemedView style={styles.noteCard}>
+                <ThemedText style={{ fontSize: 18, fontWeight: "bold" }}>
+                  {note.title}
+                </ThemedText>
+                <ThemedText style={{ marginTop: 10 }}>
+                  {note.content.split("\n")[0].slice(0, 30)}...
+                </ThemedText>
+              </ThemedView>
+            </TouchableOpacity>
+          ))}
 
         {notes.length === 0 && (
           <ThemedView style={styles.emptyContainer}>
