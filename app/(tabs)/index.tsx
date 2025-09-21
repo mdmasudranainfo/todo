@@ -1,98 +1,212 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { Note, useNotesStore } from "@/store/noteSote";
+import { Ionicons } from "@expo/vector-icons";
+import { Link, router } from "expo-router";
+import React from "react";
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const { notes: datas, removeNote } = useNotesStore();
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
+  const [notes, setNotes] = React.useState<Note[]>(datas);
+  const [searchVisible, setSearchVisible] = React.useState(false);
+  const [searchText, setSearchText] = React.useState("");
+
+  React.useEffect(() => {
+    setNotes(datas);
+  }, [datas]);
+
+  // Search handler
+  const SearchHandler = (text: string) => {
+    setSearchText(text);
+    if (text.trim()) {
+      const newNotes = datas.filter((note) =>
+        note.title.toLowerCase().includes(text.toLowerCase())
+      );
+      setNotes(newNotes);
+    } else {
+      setNotes(datas);
+    }
+  };
+
+  const onPressHandler = (id: number) => {
+    router.push(`/note-detail?id=${id}`);
+  };
+
+  const DeleteHandler = (id: number) => {
+    Alert.alert("Delete Note", "Are you sure you want to delete this note?", [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => {
+          removeNote(id);
+        },
+      },
+    ]);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Floating Plus Icon */}
+      <Link style={styles.plusIcon} href="/note-detail">
+        <ThemedText style={styles.MainplusIcon}>+</ThemedText>
+      </Link>
+
+      {/* Header */}
+      <ThemedView style={styles.header}>
+        <ThemedText style={styles.title}>My Notes</ThemedText>
+
+        {/* Search Toggle Button */}
+        <TouchableOpacity onPress={() => setSearchVisible(!searchVisible)}>
+          <Ionicons
+            name={searchVisible ? "close" : "search"}
+            size={28}
+            color={"#4CAF50"}
+          />
+        </TouchableOpacity>
       </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+
+      {/* Search Box */}
+      {searchVisible && (
+        <ThemedView style={styles.searchBoxContainer}>
+          <Ionicons
+            name="search"
+            size={20}
+            color="#888"
+            style={{ marginHorizontal: 10 }}
+          />
+          <TextInput
+            value={searchText}
+            onChangeText={SearchHandler}
+            style={styles.inputSearch}
+            placeholder="Search notes..."
+            placeholderTextColor="#888"
+          />
+          {searchText.length > 0 && (
+            <TouchableOpacity
+              onPress={() => {
+                setSearchText("");
+                SearchHandler("");
+              }}
+            >
+              <Ionicons
+                name="close-circle"
+                size={22}
+                color="#888"
+                style={{ marginHorizontal: 10 }}
+              />
+            </TouchableOpacity>
+          )}
+        </ThemedView>
+      )}
+
+      {/* Notes List */}
+      <ScrollView style={{ width: "100%", marginBottom: 10 }}>
+        {notes.map((note) => (
+          <TouchableOpacity
+            onPress={() => onPressHandler(note.id)}
+            key={note.id}
+            onLongPress={() => DeleteHandler(note.id)}
+          >
+            <ThemedView style={styles.noteCard}>
+              <ThemedText style={{ fontSize: 18, fontWeight: "bold" }}>
+                {note.title}
+              </ThemedText>
+              <ThemedText style={{ marginTop: 10 }}>{note.content}</ThemedText>
+            </ThemedView>
+          </TouchableOpacity>
+        ))}
+
+        {notes.length === 0 && (
+          <ThemedView style={styles.emptyContainer}>
+            <ThemedText style={styles.emptyText}>No notes found</ThemedText>
+          </ThemedView>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    alignItems: "center",
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  header: {
+    width: "100%",
+    height: 60,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  title: {
+    fontSize: 20,
+    fontWeight: "bold",
+  },
+  noteCard: {
+    width: "100%",
+    padding: 20,
+    borderBottomWidth: 1,
+    borderRadius: 10,
+    marginTop: 10,
+    borderColor: "#ccc",
+  },
+  // Search Box
+  searchBoxContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: "90%",
+    alignSelf: "center",
+    borderRadius: 20,
+    paddingHorizontal: 5,
+    marginBottom: 10,
+    height: 45,
+    backgroundColor: "#f0f0f0", // This will automatically match light/dark with ThemedView
+  },
+  inputSearch: {
+    flex: 1,
+    height: "100%",
+    paddingHorizontal: 5,
+    color: "#000",
+  },
+  plusIcon: {
+    position: "absolute",
+    justifyContent: "center",
+    alignItems: "center",
+    bottom: 40,
+    right: 40,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: "#4CAF50",
+    zIndex: 1000,
+    elevation: 5,
+  },
+  MainplusIcon: {
+    fontSize: 40,
+    color: "#fff",
+    textAlign: "center",
+    lineHeight: 60, // perfect vertical centering
+  },
+  emptyContainer: {
+    alignItems: "center",
+    marginTop: 50,
+  },
+  emptyText: {
+    fontSize: 16,
+    color: "#888",
   },
 });
